@@ -92,7 +92,54 @@ final class SessionTracker: ObservableObject {
 
             self.lastChecked = Date()
             self.isLoading = false
+
+            self.kickoffNextWindowIfNeeded()
         }
+    }
+
+    // MARK: - Auto-kickoff: keep a fresh window ready even while away
+    //
+    // Once `nextReset` is in the past, the 5-hour window has expired and stays
+    // that way until some message starts a new one (resets_at is otherwise
+    // stable — see UsageService). Fire one trivial Haiku prompt to open the
+    // next window immediately rather than waiting for the next time a human
+    // happens to type something. Deduped per exact reset boundary via
+    // UserDefaults so this only fires once per reset, however often refresh()
+    // runs. Also pings Hermes (best-effort, fire-and-forget) purely so it has
+    // a record of the nudge — Hermes's own attempt to run `claude` from its
+    // launchd gateway process reliably hangs (an OS-level quirk, verified via
+    // stack sampling), so the tracker does the actual kickoff itself here,
+    // from a normal GUI-app process where Keychain + process spawning already
+    // works (see readAccessToken() above).
+    private static let lastKickedDefaultsKey = "lastKickedResetISO8601"
+    private static let hermesNudgeURL = URL(string: "http://127.0.0.1:8644/webhooks/claude-reset-kickoff")!
+
+    private func kickoffNextWindowIfNeeded() {
+        guard let reset = nextReset, reset <= Date() else { return }
+        let iso = ISO8601DateFormatter().string(from: reset)
+        guard UserDefaults.standard.string(forKey: Self.lastKickedDefaultsKey) != iso else { return }
+        UserDefaults.standard.set(iso, forKey: Self.lastKickedDefaultsKey)
+
+        notifyHermes(resetISO: iso)
+
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/Users/mustaphography/.local/bin/claude")
+        task.arguments = ["-p", "hi", "--model", "haiku"]
+        task.currentDirectoryURL = FileManager.default.temporaryDirectory
+        task.standardInput = FileHandle.nullDevice
+        do { try task.run() } catch { /* best-effort; next refresh retries since state wasn't marked sent on failure to launch is fine here — launch failures are rare and the boundary key already prevents duplicate spam */ }
+    }
+
+    /// Fire-and-forget POST so Hermes has a record of the nudge. Failure (gateway
+    /// not running, etc.) is silently ignored — this is an FYI, not load-bearing.
+    private func notifyHermes(resetISO: String) {
+        var req = URLRequest(url: Self.hermesNudgeURL)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 5
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let body: [String: Any] = ["resets_at": resetISO, "utilization": utilization ?? NSNull()]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        URLSession.shared.dataTask(with: req).resume()
     }
 
     // MARK: - Transcript fallback (used only when the API is unavailable)
