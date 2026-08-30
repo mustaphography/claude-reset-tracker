@@ -10,6 +10,11 @@ let package = Package(
         .executableTarget(
             name: "ClaudeResetTracker",
             path: "Sources/ClaudeResetTracker"
+        ),
+        .testTarget(
+            name: "ClaudeResetTrackerTests",
+            dependencies: ["ClaudeResetTracker"],
+            path: "Tests/ClaudeResetTrackerTests"
         )
     ]
 )

@@ -144,7 +144,7 @@ final class SessionTracker: ObservableObject {
 
     // MARK: - Transcript fallback (used only when the API is unavailable)
 
-    nonisolated private static func detectActiveSessionStart(
+    nonisolated static func detectActiveSessionStart(
         at path: String,
         windowDuration: TimeInterval,
         lookbackDuration: TimeInterval
@@ -182,6 +182,10 @@ final class SessionTracker: ObservableObject {
                       let obj = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any],
                       (obj["type"] as? String) == "user" else { continue }
                 if (obj["isSidechain"] as? Bool) == true { continue }
+                // Meta entries (local-command caveats/stdout) never reach the
+                // API, so they can't open a usage window — skip or they
+                // fabricate phantom windows after the real one resets.
+                if (obj["isMeta"] as? Bool) == true { continue }
                 guard Self.isRealUserPrompt(obj) else { continue }
                 guard let tsString = obj["timestamp"] as? String else { continue }
                 let parsed = iso.date(from: tsString) ?? isoNoFrac.date(from: tsString)
@@ -207,7 +211,7 @@ final class SessionTracker: ObservableObject {
 
     /// Reconstructed reset: first message + 5h, rounded UP to the top of the
     /// UTC hour. Only used when the live API value isn't available.
-    nonisolated private static func resetTime(forStart start: Date, window: TimeInterval) -> Date {
+    nonisolated static func resetTime(forStart start: Date, window: TimeInterval) -> Date {
         let exact = start.addingTimeInterval(window)
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC") ?? .current
