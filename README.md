@@ -42,6 +42,10 @@ Both the time and the percentage are **real, authoritative values** from Anthrop
 3. Reads `five_hour.utilization` (your usage %) and `five_hour.resets_at` (the exact reset instant), plus `seven_day` for the weekly figure.
 4. Re‑checks every 5 minutes, and every time you open the popover.
 
+The tracker is read-only. It never launches `claude`, starts a usage window,
+or contacts Hermes. When no window is active, start one manually by sending a
+message in Claude Code; the next refresh will display its reset time.
+
 This is the same approach the open‑source Nimbalyst editor uses, including the 50% / 80% color thresholds.
 
 ### Offline fallback
@@ -55,6 +59,7 @@ This app handles your Claude credentials, so here's exactly what it does — all
 - It reads the OAuth token from the Keychain item **Claude Code created** (`Claude Code-credentials`), via `/usr/bin/security`.
 - It sends that token to **one place only: `https://api.anthropic.com/api/oauth/usage`** — Anthropic's official usage endpoint.
 - It **never writes the token to disk, never logs it, and never sends it anywhere else.** No analytics, no third‑party servers, no network calls besides that one Anthropic endpoint.
+- It never launches Claude or posts a reset notification to a local service.
 - The macOS Keychain prompt on first launch is macOS asking *you* to authorize this access. You can revoke it any time in **Keychain Access**.
 
 ## States

@@ -93,6 +93,22 @@ final class SessionTrackerTests: XCTestCase {
         XCTAssertEqual(SessionTracker.resetTime(forStart: start, window: Self.window), expected)
     }
 
+    /// Refreshing the tracker is observational only. Starting a new Claude
+    /// window remains an explicit user action, with no process or Hermes nudge.
+    func testTrackerHasNoAutomaticWindowKickoffSideEffects() throws {
+        let packageRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sourceURL = packageRoot
+            .appendingPathComponent("Sources/ClaudeResetTracker/SessionTracker.swift")
+        let source = try String(contentsOf: sourceURL, encoding: .utf8)
+
+        XCTAssertFalse(source.contains("kickoffNextWindowIfNeeded"))
+        XCTAssertFalse(source.contains("claude-reset-kickoff"))
+        XCTAssertFalse(source.contains("Process()"))
+    }
+
     // MARK: - Fixtures
 
     private func detectStart() -> Date? {
