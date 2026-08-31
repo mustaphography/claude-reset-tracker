@@ -48,6 +48,8 @@ enum MenuBarIcon {
             return true
         }
         image.isTemplate = false  // preserve our colors; don't let the bar tint it
+        // VoiceOver cannot read the painted glyphs; AppKit speaks this instead.
+        image.accessibilityDescription = text
         return image
     }
 }

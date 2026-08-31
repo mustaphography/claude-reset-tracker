@@ -9,7 +9,9 @@ struct ClaudeResetTrackerApp: App {
         MenuBarExtra {
             MenuBarView(tracker: tracker)
         } label: {
-            Image(nsImage: tracker.menuBarImage)
+            let image = tracker.menuBarImage
+            Image(nsImage: image)
+                .accessibilityLabel(image.accessibilityDescription ?? "Claude Reset Tracker")
         }
         .menuBarExtraStyle(.window)
     }
