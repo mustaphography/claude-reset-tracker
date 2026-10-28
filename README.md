@@ -48,6 +48,8 @@ message in Claude Code; the next refresh will display its reset time.
 
 This is the same approach the open‑source Nimbalyst editor uses, including the 50% / 80% color thresholds.
 
+**Endpoint stability:** The OAuth usage endpoint is undocumented and may change its response format or authentication requirements without notice, making live usage unavailable. When the API supplies no reset time, the tracker attempts to reconstruct an active window from local transcripts using first prompt + 5 hours, rounded up to a UTC hour. A reconstructed time is gray when the live usage percentage is unknown; transcripts cannot recover account-wide percentages or weekly usage, and no reset is shown if neither source provides an active window.
+
 ### Offline fallback
 
 If you're offline or your login has expired, the app falls back to **reconstructing** the reset from your local transcripts in `~/.claude/projects/` (or `$CLAUDE_CONFIG_DIR/projects`): it finds your first prompt of the current window and computes first‑message + 5h, **rounded up to the top of the UTC hour** (the reset can only round up — rounding down would hand out free quota). In this mode the time still shows, in gray, but the usage color is unavailable.
