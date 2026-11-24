@@ -32,12 +32,12 @@ The menu bar shows your next reset time, colored by how much of the 5‑hour lim
 
 | Usage | Color |
 | --- | --- |
-| Below 50% | 🟢 green |
+| Above 0% and below 50% | 🟢 green |
 | 50% to below 80% | 🟡 yellow |
 | 80% and up | 🔴 red |
 | Unknown | gray |
 
-Anthropic supplies the live percentage and, when available, the reset time.
+At exactly 0% no window is active, so the menu bar shows `—`. Anthropic supplies the live percentage and, when available, the reset time.
 
 1. Reads your Claude Code OAuth token from the macOS Keychain (item `Claude Code-credentials`).
 2. Calls `GET https://api.anthropic.com/api/oauth/usage` with that token (headers: `Authorization: Bearer …`, `anthropic-beta: oauth-2025-04-20`).
