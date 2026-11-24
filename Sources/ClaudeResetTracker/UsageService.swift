@@ -15,6 +15,26 @@ enum UsageService {
     private static let keychainServices = ["Claude Code-credentials", "Claude Code"]
     private static let usageURL = URL(string: "https://api.anthropic.com/api/oauth/usage")!
     private static let claudeCodeVersion = "2.1.161"
+    private static let session = makeSession()
+
+    static func makeSession(delegate: URLSessionTaskDelegate = RefuseRedirects()) -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        return URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
+    }
+
+    private final class RefuseRedirects: NSObject, URLSessionTaskDelegate {
+        func urlSession(
+            _ session: URLSession,
+            task: URLSessionTask,
+            willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest,
+            completionHandler: @escaping (URLRequest?) -> Void
+        ) {
+            completionHandler(nil)
+        }
+    }
 
     /// Read the OAuth access token from the Keychain. Tries both service names
     /// Claude Code has used. Returns nil if not found / unreadable.
@@ -56,7 +76,7 @@ enum UsageService {
         req.setValue("claude-code/\(claudeCodeVersion)", forHTTPHeaderField: "User-Agent")
 
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
+            let (data, resp) = try await session.data(for: req)
             if let http = resp as? HTTPURLResponse, http.statusCode == 401 {
                 return Usage(fiveHourUtilization: nil, fiveHourResetsAt: nil,
                              sevenDayUtilization: nil, authExpired: true)

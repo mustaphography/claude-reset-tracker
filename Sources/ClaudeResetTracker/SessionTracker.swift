@@ -38,10 +38,7 @@ final class SessionTracker: ObservableObject {
             return MenuBarIcon.render(text: "—", color: MenuBarIcon.neutral)
         }
         let text = Self.menuTimeFormatter.string(from: reset)
-        if let u = utilization {
-            return MenuBarIcon.render(text: text, color: MenuBarIcon.color(utilization: u))
-        }
-        return MenuBarIcon.render(text: text, color: MenuBarIcon.neutral)
+        return MenuBarIcon.render(text: text, color: MenuBarIcon.color(utilization: utilization))
     }
 
     init() {

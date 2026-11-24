@@ -12,7 +12,8 @@ enum MenuBarIcon {
     static let neutral = NSColor(srgbRed: 0.6, green: 0.6, blue: 0.62, alpha: 1)
 
     /// utilization is 0–100. Thresholds and colors mirror Nimbalyst.
-    static func color(utilization u: Double) -> NSColor {
+    static func color(utilization u: Double?) -> NSColor {
+        guard let u else { return neutral }
         if u >= 80 { return NSColor(srgbRed: 239 / 255.0, green: 68 / 255.0,  blue: 68 / 255.0, alpha: 1) }  // red-500
         if u >= 50 { return NSColor(srgbRed: 234 / 255.0, green: 179 / 255.0, blue: 8 / 255.0,  alpha: 1) }  // yellow-500
         return NSColor(srgbRed: 34 / 255.0, green: 197 / 255.0, blue: 94 / 255.0, alpha: 1)                  // green-500

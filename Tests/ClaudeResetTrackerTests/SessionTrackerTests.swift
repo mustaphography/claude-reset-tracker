@@ -93,8 +93,9 @@ final class SessionTrackerTests: XCTestCase {
         XCTAssertEqual(SessionTracker.resetTime(forStart: start, window: Self.window), expected)
     }
 
-    /// Refreshing the tracker is observational only. Starting a new Claude
-    /// window remains an explicit user action, with no process launch or local-service nudge.
+    /// The refresh code in SessionTracker never launches `claude` or sends a
+    /// local webhook to start a window. UsageService runs `/usr/bin/security`
+    /// to read the token.
     func testTrackerHasNoAutomaticWindowKickoffSideEffects() throws {
         let packageRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()

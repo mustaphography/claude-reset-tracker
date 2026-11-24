@@ -66,7 +66,7 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 PLIST
 
 # Ad-hoc sign so Gatekeeper lets it run without "damaged app" errors.
-codesign --force --deep --sign - "$APP_DIR" >/dev/null 2>&1 || true
+codesign --force --deep --sign - "$APP_DIR" >/dev/null
 
 echo "==> Built: $APP_DIR"
 
