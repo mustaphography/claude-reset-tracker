@@ -43,7 +43,7 @@ Both the time and the percentage are **real, authoritative values** from Anthrop
 4. Re‑checks every 5 minutes, and every time you open the popover.
 
 The tracker is read-only. It never launches `claude`, starts a usage window,
-or contacts Hermes. When no window is active, start one manually by sending a
+or contacts any other local service. When no window is active, start one manually by sending a
 message in Claude Code; the next refresh will display its reset time.
 
 This is the same approach the open‑source Nimbalyst editor uses, including the 50% / 80% color thresholds.
@@ -96,6 +96,18 @@ claude-reset-tracker/
 ```
 
 Pure Swift, SwiftUI `MenuBarExtra`, no external dependencies. The release binary is around 200 KB.
+
+## Development
+
+```bash
+swift build          # debug build
+swift test           # unit tests (reset arithmetic, colour thresholds, no auto-start)
+./build.sh           # release .app in ./build
+```
+
+## Disclaimer
+
+Not affiliated with or endorsed by Anthropic. The usage endpoint this app reads is undocumented and may change or stop working at any time.
 
 ## License
 

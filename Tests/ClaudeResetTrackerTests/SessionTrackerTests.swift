@@ -94,7 +94,7 @@ final class SessionTrackerTests: XCTestCase {
     }
 
     /// Refreshing the tracker is observational only. Starting a new Claude
-    /// window remains an explicit user action, with no process or Hermes nudge.
+    /// window remains an explicit user action, with no process launch or local-service nudge.
     func testTrackerHasNoAutomaticWindowKickoffSideEffects() throws {
         let packageRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
