@@ -22,22 +22,25 @@ enum MenuBarIcon {
     /// Draw `text` in `color` with an adaptive legibility halo, as a
     /// non-template (full-color) image suitable for a menu bar label.
     static func render(text: String, color rawColor: NSColor) -> NSImage {
-        let color = rawColor.usingColorSpace(.sRGB) ?? rawColor
+        render(segments: [(text, rawColor)])
+    }
+
+    /// Several colored runs in one label (e.g. 5-hour part and weekly part).
+    static func render(segments: [(String, NSColor)]) -> NSImage {
         let font = NSFont.systemFont(ofSize: 13, weight: .regular)
-
-        let lum = 0.299 * color.redComponent + 0.587 * color.greenComponent + 0.114 * color.blueComponent
-        let halo = (lum > 0.5 ? NSColor.black : NSColor.white).withAlphaComponent(0.45)
-        let shadow = NSShadow()
-        shadow.shadowColor = halo
-        shadow.shadowBlurRadius = 1.5
-        shadow.shadowOffset = .zero
-
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: color,
-            .shadow: shadow,
-        ]
-        let attr = NSAttributedString(string: text, attributes: attrs)
+        let attr = NSMutableAttributedString()
+        for (text, rawColor) in segments {
+            let color = rawColor.usingColorSpace(.sRGB) ?? rawColor
+            let lum = 0.299 * color.redComponent + 0.587 * color.greenComponent + 0.114 * color.blueComponent
+            let shadow = NSShadow()
+            shadow.shadowColor = (lum > 0.5 ? NSColor.black : NSColor.white).withAlphaComponent(0.45)
+            shadow.shadowBlurRadius = 1.5
+            shadow.shadowOffset = .zero
+            attr.append(NSAttributedString(string: text, attributes: [
+                .font: font, .foregroundColor: color, .shadow: shadow,
+            ]))
+        }
+        let text = attr.string
         let textSize = attr.size()
         let pad: CGFloat = 6
         let imgSize = NSSize(width: ceil(textSize.width) + pad,

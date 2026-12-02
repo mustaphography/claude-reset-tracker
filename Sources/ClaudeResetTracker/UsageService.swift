@@ -9,6 +9,7 @@ enum UsageService {
         var fiveHourUtilization: Double?   // 0–100, the real "% of 5-hour limit"
         var fiveHourResetsAt: Date?        // authoritative reset instant
         var sevenDayUtilization: Double?   // 0–100
+        var sevenDayResetsAt: Date? = nil  // weekly reset instant
         var authExpired: Bool              // token missing/expired → re-login needed
     }
 
@@ -91,6 +92,7 @@ enum UsageService {
                 fiveHourUtilization: (five?["utilization"] as? NSNumber)?.doubleValue,
                 fiveHourResetsAt: parseISO(five?["resets_at"] as? String),
                 sevenDayUtilization: (seven?["utilization"] as? NSNumber)?.doubleValue,
+                sevenDayResetsAt: parseISO(seven?["resets_at"] as? String),
                 authExpired: false
             )
         } catch {

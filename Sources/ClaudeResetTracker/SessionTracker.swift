@@ -8,6 +8,8 @@ final class SessionTracker: ObservableObject {
     @Published private(set) var sessionStart: Date?        // from transcripts, for display/fallback
     @Published private(set) var utilization: Double?       // real 5-hour usage %, nil if unknown
     @Published private(set) var weeklyUtilization: Double? // real 7-day usage %
+    @Published private(set) var weeklyReset: Date?         // real 7-day reset instant
+    @Published private(set) var now: Date = Date()         // ticks each minute so countdowns move
     @Published private(set) var authExpired: Bool = false  // Claude Code login expired
     @Published private(set) var isLoading: Bool = false
     @Published private(set) var lastChecked: Date = Date()
@@ -16,8 +18,9 @@ final class SessionTracker: ObservableObject {
     private let lookbackDuration: TimeInterval = 12 * 60 * 60
     private let claudeProjectsPath: String
     private var refreshTimer: Timer?
+    private var tickTimer: Timer?
 
-    private static let menuTimeFormatter: DateFormatter = {
+    nonisolated(unsafe) private static let menuTimeFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "h:mm a"
         f.amSymbol = "AM"
@@ -34,11 +37,42 @@ final class SessionTracker: ObservableObject {
     /// The menu bar label: the reset time, tinted by real usage (gray if usage
     /// is unknown). Re-read on each refresh tick so it keeps pace.
     var menuBarImage: NSImage {
-        guard hasActiveSession, let reset = nextReset else {
-            return MenuBarIcon.render(text: "—", color: MenuBarIcon.neutral)
+        MenuBarIcon.render(segments: Self.menuSegments(
+            fiveHourReset: hasActiveSession ? nextReset : nil,
+            fiveHourUtilization: utilization,
+            weeklyReset: weeklyReset,
+            weeklyUtilization: weeklyUtilization,
+            now: now))
+    }
+
+    /// Menu bar label: 5-hour reset clock + countdown, then weekly countdown,
+    /// each tinted by its own usage. e.g. "1:39 AM · 2h 17m  |  W 1d 3h".
+    nonisolated static func menuSegments(
+        fiveHourReset: Date?, fiveHourUtilization: Double?,
+        weeklyReset: Date?, weeklyUtilization: Double?, now: Date
+    ) -> [(String, NSColor)] {
+        var segs: [(String, NSColor)] = []
+        if let reset = fiveHourReset, reset > now {
+            let clock = menuTimeFormatter.string(from: reset)
+            segs.append(("\(clock) · \(countdown(from: now, to: reset))",
+                         MenuBarIcon.color(utilization: fiveHourUtilization)))
+        } else {
+            segs.append(("—", MenuBarIcon.neutral))
         }
-        let text = Self.menuTimeFormatter.string(from: reset)
-        return MenuBarIcon.render(text: text, color: MenuBarIcon.color(utilization: utilization))
+        if let w = weeklyReset, w > now {
+            segs.append(("  |  W \(countdown(from: now, to: w))",
+                         MenuBarIcon.color(utilization: weeklyUtilization)))
+        }
+        return segs
+    }
+
+    /// "1d 3h", "2h 17m", "17m" — whole minutes, never negative.
+    nonisolated static func countdown(from now: Date, to target: Date) -> String {
+        let mins = max(0, Int(target.timeIntervalSince(now) / 60))
+        let days = mins / 1440, hours = (mins % 1440) / 60, m = mins % 60
+        if days > 0 { return "\(days)d \(hours)h" }
+        if hours > 0 { return "\(hours)h \(m)m" }
+        return "\(m)m"
     }
 
     init() {
@@ -55,9 +89,13 @@ final class SessionTracker: ObservableObject {
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
+        // Countdowns move every minute without hitting the network.
+        tickTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.now = Date() }
+        }
     }
 
-    deinit { refreshTimer?.invalidate() }
+    deinit { refreshTimer?.invalidate(); tickTimer?.invalidate() }
 
     func refresh() {
         guard !isLoading else { return }
@@ -76,6 +114,8 @@ final class SessionTracker: ObservableObject {
 
             self.utilization = usage.fiveHourUtilization
             self.weeklyUtilization = usage.sevenDayUtilization
+            self.weeklyReset = usage.sevenDayResetsAt
+            self.now = Date()
             self.authExpired = usage.authExpired
             self.sessionStart = start
 

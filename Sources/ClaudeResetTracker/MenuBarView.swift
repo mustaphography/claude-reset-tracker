@@ -3,6 +3,12 @@ import SwiftUI
 struct MenuBarView: View {
     @ObservedObject var tracker: SessionTracker
 
+    private static let weekdayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("EEE jmm")
+        return f
+    }()
+
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
         f.timeStyle = .short
@@ -35,12 +41,8 @@ struct MenuBarView: View {
                 Text(subtitle(reset: reset))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if let weekly = tracker.weeklyUtilization {
-                    Text("Weekly limit: \(Int(weekly.rounded()))% used")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
             }
+            weeklyBlock
         } else if tracker.authExpired {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Usage unavailable")
@@ -59,7 +61,35 @@ struct MenuBarView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            weeklyBlock
         }
+    }
+
+    @ViewBuilder private var weeklyBlock: some View {
+        if let w = tracker.weeklyReset, w > tracker.now {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Weekly reset")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(Self.weekdayFormatter.string(from: w))
+                    .font(.system(size: 20, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Color(nsColor: MenuBarIcon.color(utilization: tracker.weeklyUtilization)))
+                Text(weeklySubtitle(reset: w))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } else if let weekly = tracker.weeklyUtilization {
+            Text("Weekly limit: \(Int(weekly.rounded()))% used")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func weeklySubtitle(reset: Date) -> String {
+        let left = "resets in \(SessionTracker.countdown(from: tracker.now, to: reset))"
+        if let u = tracker.weeklyUtilization { return "\(Int(u.rounded()))% of weekly limit · \(left)" }
+        return left
     }
 
     private var headerColor: Color {
@@ -70,8 +100,7 @@ struct MenuBarView: View {
     }
 
     private func subtitle(reset: Date) -> String {
-        let mins = max(0, Int(reset.timeIntervalSince(Date()) / 60))
-        let remaining = mins >= 60 ? "resets in \(mins / 60)h \(mins % 60)m" : "resets in \(mins)m"
+        let remaining = "resets in \(SessionTracker.countdown(from: tracker.now, to: reset))"
         if let u = tracker.utilization {
             return "\(Int(u.rounded()))% of 5-hour limit · \(remaining)"
         }
