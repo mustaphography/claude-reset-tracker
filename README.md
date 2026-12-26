@@ -4,6 +4,10 @@ A tiny macOS menu bar app that shows the **clock time** of your next Claude 5‑
 
 No countdown to do math on, no notifications, no telemetry. It reads your real usage straight from Anthropic's own usage endpoint (the same way the [Nimbalyst](https://github.com/Nimbalyst/nimbalyst) editor does).
 
+## GPT, Gemini and Antigravity rows (optional)
+
+The popover can also show GPT, Gemini and Antigravity limits. The app does not fetch these itself: it reads them from `~/.mufasa/feeds/usage.json`, written by a separate local script that is not part of this repository. Without that file, those rows show `—` and the Claude row works as usual.
+
 ## Why it exists
 
 Claude's 5‑hour rate window opens with your first message and resets 5 hours later. Knowing the **clock time** of the reset ("11:00 PM") is more useful than a moving "1h 47m left," and a quick color tells you how much of your limit you've burned without opening anything.
